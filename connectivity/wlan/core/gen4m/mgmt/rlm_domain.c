@@ -9688,10 +9688,20 @@ void txPwrCtrlGlobalVariableToList(struct ADAPTER *prAdapter)
 }
 
 //TN Start modified by dong.zhang  Do not delete when resolving conflicts please
-unsigned int oem_hw_sku(void);
+/*
+ * oem_hw_sku() comes from the Motorola devinfo driver. Other devices do not
+ * have it; load the default txpowerctrl.cfg there. Look it up at run time:
+ * a weak reference needs a GOT entry, which the module loader rejects.
+ */
 static int getSku(void) {
+	unsigned int (*oem_hw_sku)(void);
 	int value = 0;
+
+	oem_hw_sku = __symbol_get("oem_hw_sku");
+	if (!oem_hw_sku)
+		return INT_MAX;
 	value = oem_hw_sku();
+	__symbol_put("oem_hw_sku");
 	DBGLOG(RLM, ERROR, "sku===: %d\n", value);
 	return value;
 }
